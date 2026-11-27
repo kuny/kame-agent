@@ -1,3 +1,4 @@
 # ローカルで再生成できる埋め込みキャッシュ
 /.kame-cache/
 /bin/
+/kame-agent.json

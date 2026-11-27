@@ -1,0 +1,9 @@
+{
+  "model": "qwen3:8b",
+  "embedding_model": "embeddinggemma",
+  "ollama_url": "http://localhost:11434",
+  "notes_dir": "notes",
+  "state_dir": ".kame-cache",
+  "mcp": false,
+  "mcp_server": "./bin/kame-mcp-server"
+}

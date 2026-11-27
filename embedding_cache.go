@@ -7,14 +7,12 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 )
 
 // モデルを変えた場合は、質問と資料の両方を同じモデルで計算する。
 const embeddingModel = "embeddinggemma"
 
 const embeddingCacheVersion = 1
-const embeddingCachePath = ".kame-cache/embeddings.json"
 
 type embeddingCache struct {
 	Version int                  `json:"version"`
@@ -112,25 +110,8 @@ func validEmbedding(vector []float64) bool {
 }
 
 func saveEmbeddingCache(path string, cache embeddingCache) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return fmt.Errorf("キャッシュ保存先の作成: %w", err)
-	}
-	f, err := os.CreateTemp(dir, ".embeddings-*.tmp")
-	if err != nil {
-		return fmt.Errorf("キャッシュ一時ファイルの作成: %w", err)
-	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-
-	if err := json.NewEncoder(f).Encode(cache); err != nil {
-		return fmt.Errorf("キャッシュのJSON保存: %w", err)
-	}
-	if err := f.Close(); err != nil {
-		return fmt.Errorf("キャッシュの保存完了: %w", err)
-	}
-	if err := os.Rename(f.Name(), path); err != nil {
-		return fmt.Errorf("キャッシュの置き換え: %w", err)
+	if err := writeJSONAtomic(path, cache); err != nil {
+		return fmt.Errorf("埋め込みキャッシュの保存: %w", err)
 	}
 	return nil
 }

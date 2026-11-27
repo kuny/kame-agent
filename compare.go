@@ -20,7 +20,7 @@ func embed(texts []string) ([][]float64, error) {
 		Input    []string `json:"input"`
 		Truncate bool     `json:"truncate"`
 	}{
-		Model:    embeddingModel,
+		Model:    appConfig.EmbeddingModel,
 		Input:    texts,
 		Truncate: false,
 	}
@@ -32,7 +32,7 @@ func embed(texts []string) ([][]float64, error) {
 
 	client := &http.Client{Timeout: 2 * time.Minute}
 	resp, err := client.Post(
-		"http://localhost:11434/api/embed",
+		appConfig.OllamaURL+"/api/embed",
 		"application/json",
 		bytes.NewReader(body),
 	)
@@ -118,7 +118,7 @@ func searchNotesByEmbedding(question string) (string, error) {
 		score  float64
 	}
 
-	paths, err := filepath.Glob("notes/*.md")
+	paths, err := filepath.Glob(filepath.Join(appConfig.NotesDir, "*.md"))
 	if err != nil {
 		return "", err
 	}
@@ -152,7 +152,7 @@ func searchNotesByEmbedding(question string) (string, error) {
 		return "", fmt.Errorf("検索できるチャンクがありません")
 	}
 
-	vectors, err := cachedEmbeddings(texts, embeddingCachePath, embeddingModel, embed)
+	vectors, err := cachedEmbeddings(texts, appConfig.embeddingPath(), appConfig.EmbeddingModel, embed)
 	if err != nil {
 		return "", err
 	}
