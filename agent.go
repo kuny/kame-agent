@@ -12,8 +12,21 @@ type ToolResult struct {
 }
 
 // messagesには、今回のuserメッセージまで追加して渡す。
+// func runAgent(messages []Message) ([]Message, error) {
+	// const maxSteps = 5
+
+// 通常の実行では、本物のchatを使う。
 func runAgent(messages []Message) ([]Message, error) {
-	const maxSteps = 5
+    return runAgentWithChat(messages, chat)
+}
+
+// 判断に使う関数を、引数で受け取る。
+func runAgentWithChat(
+    messages []Message,
+    chatFn func([]Message, bool) (Message, error),
+) ([]Message, error) {
+    const maxSteps = 5
+
 	const maxToolCalls = 8
 
 	toolCalls := 0
