@@ -1,6 +1,15 @@
 package main
 
-import "fmt"
+import (
+	"encoding/json"
+    "fmt"
+)
+
+type ToolResult struct {
+    OK    bool   `json:"ok"`
+    Data  string `json:"data,omitempty"`
+    Error string `json:"error,omitempty"`
+}
 
 // messagesには、今回のuserメッセージまで追加して渡す。
 func runAgent(messages []Message) ([]Message, error) {
@@ -53,6 +62,32 @@ func runAgent(messages []Message) ([]Message, error) {
 				call.Function.Arguments,
 			)
 
+			result, toolErr := executeTool(call)
+
+			outcome := ToolResult{
+    			OK: toolErr == nil,
+			}
+
+			if toolErr != nil {
+    			outcome.Error = toolErr.Error()
+			} else {
+    			outcome.Data = result
+			}
+
+			payload, err := json.Marshal(outcome)
+			if err != nil {
+    			return messages, fmt.Errorf("ツール結果のJSON変換: %w", err)
+			}
+
+			fmt.Println("[agent] 結果:", string(payload))
+
+			messages = append(messages, Message{
+    			Role:     "tool",
+    			ToolName: call.Function.Name,
+    			Content:  string(payload),
+			})
+
+/*
 			result, err := executeTool(call)
 			if err != nil {
 				// 失敗もモデルに返し、次の判断材料にする。
@@ -65,6 +100,7 @@ func runAgent(messages []Message) ([]Message, error) {
 				ToolName: call.Function.Name,
 				Content:  result,
 			})
+			*/
 		}
 	}
 
