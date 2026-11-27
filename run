@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+#GOOS=darwin GOARCH=arm64 go run .
+go run .
