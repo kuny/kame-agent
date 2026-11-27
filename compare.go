@@ -7,11 +7,11 @@ import (
 	"io"
 	"math"
 	"net/http"
-	"time"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 func embed(texts []string) ([][]float64, error) {
@@ -20,7 +20,7 @@ func embed(texts []string) ([][]float64, error) {
 		Input    []string `json:"input"`
 		Truncate bool     `json:"truncate"`
 	}{
-		Model:    "embeddinggemma",
+		Model:    embeddingModel,
 		Input:    texts,
 		Truncate: false,
 	}
@@ -125,8 +125,8 @@ func searchNotesByEmbedding(question string) (string, error) {
 
 	var candidates []candidate
 
-	// 先頭は質問。続けて各チャンクを追加する。
-	texts := []string{question}
+	// 資料だけをキャッシュする。質問は毎回別に埋め込む。
+	var texts []string
 
 	for _, path := range paths {
 		data, err := os.ReadFile(path)
@@ -152,7 +152,7 @@ func searchNotesByEmbedding(question string) (string, error) {
 		return "", fmt.Errorf("検索できるチャンクがありません")
 	}
 
-	vectors, err := embed(texts)
+	vectors, err := cachedEmbeddings(texts, embeddingCachePath, embeddingModel, embed)
 	if err != nil {
 		return "", err
 	}
@@ -162,9 +162,13 @@ func searchNotesByEmbedding(question string) (string, error) {
 			len(vectors), len(texts),
 		)
 	}
+	queryVectors, err := embed([]string{question})
+	if err != nil {
+		return "", fmt.Errorf("質問の埋め込み: %w", err)
+	}
 
 	for i := range candidates {
-		score, err := cosineSimilarity(vectors[0], vectors[i+1])
+		score, err := cosineSimilarity(queryVectors[0], vectors[i])
 		if err != nil {
 			return "", fmt.Errorf(
 				"%s チャンク%d: %w",
@@ -202,4 +206,3 @@ func searchNotesByEmbedding(question string) (string, error) {
 
 	return documents.String(), nil
 }
-
